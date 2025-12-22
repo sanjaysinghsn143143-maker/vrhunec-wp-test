@@ -258,54 +258,72 @@ add_action('admin_action_duplicate_post_page', 'wp_duplicate_post_page_as_draft'
 add_filter('page_row_actions', 'wp_duplicate_post_page_link', 10, 2);
 add_filter('post_row_actions', 'wp_duplicate_post_page_link', 10, 2);
 
-// Swiper Slider Enqueue
-function vrhunec_enqueue_slider_assets() {
-    wp_enqueue_style('swiper-css', 'https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css');
-    wp_enqueue_script('swiper-js', 'https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js', array(), false, true);
+function resources_slider_assets() {
 
-    wp_enqueue_script('custom-slider-js', get_template_directory_uri() . '/slider.js', array('swiper-js'), false, true);
+    wp_enqueue_style(
+        'swiper-css',
+        'https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.css',
+        [],
+        null
+    );
+
+    wp_enqueue_script(
+        'swiper-js',
+        'https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.js',
+        [],
+        null,
+        true
+    );
+
+    wp_enqueue_style(
+        'resources-carousel-css',
+        get_template_directory_uri() . '/assets/css/resources-carousel.css'
+    );
+
+    wp_enqueue_script(
+        'resources-carousel-js',
+        get_template_directory_uri() . '/assets/js/resources-carousel.js',
+        ['swiper-js'],
+        null,
+        true
+    );
 }
-add_action('wp_enqueue_scripts', 'vrhunec_enqueue_slider_assets');
+add_action('wp_enqueue_scripts', 'resources_slider_assets');
 
-// Disable Gutenberg for posts, pages, and custom post types
-add_filter( 'use_block_editor_for_post', '__return_false', 10 );
-add_filter( 'use_block_editor_for_post_type', '__return_false', 10 );
-
-// Disable Gutenberg for widgets
-add_filter( 'gutenberg_use_widgets_block_editor', '__return_false' );
-add_filter( 'use_widgets_block_editor', '__return_false' );
 
 // =============================
 // Register Resources CPT
 // =============================
-function vrhunec_register_resources_cpt() {
+function register_resources_cpt() {
+    register_post_type('resources', [
+        'label' => 'Resources',
+        'public' => true,
+        'menu_icon' => 'dashicons-images-alt2',
+        'supports' => ['title', 'editor', 'thumbnail'],
+        'has_archive' => true,
+        'rewrite' => ['slug' => 'resources'],
+        'show_in_rest' => true, // Gutenberg support
 
-    $labels = array(
-        'name'               => 'Resources',
-        'singular_name'      => 'Resource',
-        'menu_name'          => 'Resources',
-        'name_admin_bar'     => 'Resource',
-        'add_new'            => 'Add New',
-        'add_new_item'       => 'Add New Resource',
-        'new_item'           => 'New Resource',
-        'edit_item'          => 'Edit Resource',
-        'view_item'          => 'View Resource',
-        'all_items'          => 'All Resources',
-        'search_items'       => 'Search Resources',
-        'not_found'          => 'No resources found.',
-    );
-
-    $args = array(
-        'labels'            => $labels,
-        'public'            => true,
-        'show_ui'           => true,
-        'menu_icon'         => 'dashicons-media-document',
-        'supports'          => array('title', 'editor', 'thumbnail'),
-        'taxonomies'        => array('post_tag'),
-        'has_archive'       => true,
-        'rewrite'           => array('slug' => 'resources'),
-    );
-
-    register_post_type('resources', $args);
+        // ✅ ENABLE TAGS
+        'taxonomies' => ['post_tag'],
+    ]);
 }
-add_action('init', 'vrhunec_register_resources_cpt');
+add_action('init', 'register_resources_cpt');
+
+
+add_action('acf/init', function () {
+    if (function_exists('acf_register_block_type')) {
+        acf_register_block_type([
+            'name'            => 'resources-carousel',
+            'title'           => __('Resources Carousel'),
+            'description'     => __('Resources carousel section'),
+            'render_template' => get_template_directory() . '/template-parts/blocks/resources-carousel.php',
+            'category'        => 'widgets',
+            'icon'            => 'images-alt2',
+            'keywords'        => ['resources', 'carousel', 'acf'],
+            'supports'        => [
+                'align' => true
+            ]
+        ]);
+    }
+});
